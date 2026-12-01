@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAVC Drive Table Widget</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            gold: {
+              50: '#FBF7EE',
+              100: '#F5EDD8',
+              200: '#E6D8B8',
+              300: '#D9BC75',
+              400: '#C5A059',
+              500: '#A88238',
+              600: '#8A6826',
+            },
+            charcoal: '#1E242B',
+          },
+          boxShadow: {
+            gold: '0 4px 20px -4px rgba(197, 160, 89, 0.12)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: transparent;
+      color: #1E242B;
+    }
+
+    /* Clickable table row with gold left accent bar on hover */
+    .drive-row {
+      position: relative;
+      transition: background-color 0.18s ease, transform 0.12s ease;
+    }
+    .drive-row::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3.5px;
+      background-color: #C5A059;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .drive-row:hover {
+      background-color: #FBF7EE;
+    }
+    .drive-row:hover::before {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased p-2 sm:p-4">
+
+  <div class="max-w-4xl mx-auto">
+    <!-- Top Bar: Sleek Search Input + Subtle Filter Pills -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 mb-3">
+      <!-- Search Input -->
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-gold-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search files..."
+          class="w-full pl-9 pr-8 py-2 bg-white border border-gold-200 rounded-xl text-xs sm:text-sm text-charcoal placeholder-gray-400 shadow-2xs focus:outline-none focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-charcoal text-xs font-bold cursor-pointer"
+          title="Clear search"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+        <button type="button" data-filter="ALL" class="filter-pill active px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold-400 bg-gold-50 text-gold-600 whitespace-nowrap transition cursor-pointer">
+          All
+        </button>
+        <button type="button" data-filter="IMAGE" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold-200 bg-white text-gray-600 hover:border-gold-300 hover:bg-gold-50/50 whitespace-nowrap transition cursor-pointer">
+          Images
+        </button>
+        <button type="button" data-filter="PDF" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold-200 bg-white text-gray-600 hover:border-gold-300 hover:bg-gold-50/50 whitespace-nowrap transition cursor-pointer">
+          PDF
+        </button>
+        <button type="button" data-filter="DOC" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold-200 bg-white text-gray-600 hover:border-gold-300 hover:bg-gold-50/50 whitespace-nowrap transition cursor-pointer">
+          Docs
+        </button>
+      </div>
+    </div>
+
+    <!-- White & Gold Table Container -->
+    <div class="bg-white border border-gold-200 rounded-2xl shadow-gold overflow-hidden">
+      <!-- Table Header -->
+      <div class="grid grid-cols-12 items-center px-4 sm:px-5 py-3 bg-gold-50/80 border-b border-gold-200 text-[11px] font-bold uppercase tracking-wider text-gold-600 select-none">
+        <div class="col-span-8 sm:col-span-9">Title</div>
+        <button
+          id="sortDateBtn"
+          type="button"
+          class="col-span-4 sm:col-span-3 flex items-center justify-end gap-1 text-right hover:text-charcoal transition cursor-pointer"
+          title="Sort by upload date"
+        >
+          <span>Last Modified</span>
+          <svg id="sortArrowIcon" class="w-3.5 h-3.5 text-gold-500 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Clickable File Rows -->
+      <div id="tableBody" class="divide-y divide-gold-100">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-10 px-4 text-center">
+        <p id="emptyStateMessage" class="text-sm font-medium text-gray-500">No matching files found.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PASTE YOUR GOOGLE DRIVE FOLDER LINK HERE:
+    // Example: "https://drive.google.com/drive/folders/1A2B3C4D5E6F7G8H9I0J"
+    //
+    // How auto-sync works on Google Sites:
+    // 1. Paste your Google Drive folder URL into GOOGLE_DRIVE_FOLDER_LINK below.
+    // 2. Because Google Sites embeds HTML inside a sandboxed iframe, use either:
+    //    - A Google Apps Script Web App URL (APPS_SCRIPT_WEB_APP_URL) that reads
+    //      DriveApp.getFolderById(extractDriveFolderId(GOOGLE_DRIVE_FOLDER_LINK))
+    //      and returns JSON { name, url, date, timestamp, type, isNew }, OR
+    //    - A public Google Drive API key (GOOGLE_DRIVE_API_KEY) with a folder
+    //      shared as "Anyone with the link can view".
+    // =========================================================================
+    const GOOGLE_DRIVE_FOLDER_LINK = "PASTE_YOUR_GOOGLE_DRIVE_FOLDER_LINK_HERE";
+    const APPS_SCRIPT_WEB_APP_URL = ""; // Optional: paste your deployed Apps Script Web App URL here
+    const GOOGLE_DRIVE_API_KEY = "";     // Optional: paste a public Google Drive v3 API key here
+
+    // Production items array starts empty (no demo or sample rows)
+    let driveFiles = [];
+
+    let activeFilter = "ALL";
+    let searchQuery = "";
+    let sortNewestFirst = true;
+
+    /**
+     * Extracts the Google Drive folder ID from a full folder URL or returns a raw ID.
+     * @param {string} folderUrlOrId
+     * @returns {string}
+     */
+    function extractDriveFolderId(folderUrlOrId) {
+      if (!folderUrlOrId || typeof folderUrlOrId !== "string") return "";
+      const trimmed = folderUrlOrId.trim();
+      if (!trimmed || trimmed === "PASTE_YOUR_GOOGLE_DRIVE_FOLDER_LINK_HERE") return "";
+      const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[-\w]{25,}/);
+      return match ? (match[1] || match[0]) : trimmed;
+    }
+
+    /**
+     * Automatically detects file category ("IMAGE", "PDF", or "DOC") from
+     * an explicit `type` property or from the file name's extension.
+     * @param {object} file
+     * @returns {{ category: string, wrapperClass: string, svg: string }}
+     */
+    function getFileIconConfig(file) {
+      const fileName = (file && file.name) ? String(file.name) : "";
+      const explicitType = (file && file.type) ? String(file.type).toUpperCase() : "";
+      const ext = fileName.includes(".") ? fileName.split(".").pop().toLowerCase() : "";
+
+      let category = "DOC";
+      if (
+        explicitType === "IMAGE" ||
+        explicitType.startsWith("IMAGE/") ||
+        ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"].includes(ext)
+      ) {
+        category = "IMAGE";
+      } else if (
+        explicitType === "PDF" ||
+        explicitType === "APPLICATION/PDF" ||
+        ext === "pdf"
+      ) {
+        category = "PDF";
+      } else if (
+        explicitType === "DOC" ||
+        ["doc", "docx", "txt", "rtf", "odt", "ppt", "pptx", "xls", "xlsx", "csv"].includes(ext)
+      ) {
+        category = "DOC";
+      }
+
+      if (category === "IMAGE") {
+        return {
+          category: "IMAGE",
+          wrapperClass: "bg-gold-50 text-gold-500 border-gold-300",
+          svg: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="18" height="18" rx="2.5" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5L5 21" />
+                </svg>`
+        };
+      }
+
+      if (category === "PDF") {
+        return {
+          category: "PDF",
+          wrapperClass: "bg-rose-50/80 text-rose-600 border-rose-200",
+          svg: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6M9 17h4" />
+                </svg>`
+        };
+      }
+
+      return {
+        category: "DOC",
+        wrapperClass: "bg-sky-50/80 text-sky-600 border-sky-200",
+        svg: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>`
+      };
+    }
+
+    /**
+     * Normalizes raw Drive items into a consistent structure for rendering & sorting.
+     * @param {Array<object>} rawItems
+     */
+    function setDriveFiles(rawItems) {
+      if (!Array.isArray(rawItems)) {
+        driveFiles = [];
+        renderTable();
+        return;
+      }
+
+      const now = Date.now();
+      driveFiles = rawItems.map(item => {
+        const parsedTime = typeof item.timestamp === "number"
+          ? item.timestamp
+          : (item.date ? new Date(item.date).getTime() : now);
+        const safeTimestamp = Number.isNaN(parsedTime) ? now : parsedTime;
+        const formattedDate = item.date || new Date(safeTimestamp).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        });
+        const diffDays = Math.floor((now - safeTimestamp) / (1000 * 60 * 60 * 24));
+
+        return {
+          name: item.name || "Untitled File",
+          type: item.type || "",
+          url: item.url || GOOGLE_DRIVE_FOLDER_LINK,
+          date: formattedDate,
+          timestamp: safeTimestamp,
+          isNew: typeof item.isNew === "boolean" ? item.isNew : diffDays <= 7
+        };
+      });
+
+      renderTable();
+    }
+
+    /**
+     * Loads files automatically from the configured Google Drive folder using
+     * either an Apps Script Web App endpoint or a Google Drive v3 API key.
+     */
+    async function loadFilesFromDriveFolder() {
+      const folderId = extractDriveFolderId(GOOGLE_DRIVE_FOLDER_LINK);
+      if (!folderId) {
+        setDriveFiles([]);
+        return;
+      }
+
+      try {
+        if (APPS_SCRIPT_WEB_APP_URL) {
+          const separator = APPS_SCRIPT_WEB_APP_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${APPS_SCRIPT_WEB_APP_URL}${separator}folderId=${encodeURIComponent(folderId)}`);
+          if (!res.ok) throw new Error("Failed to fetch from Apps Script endpoint");
+          const data = await res.json();
+          setDriveFiles(Array.isArray(data) ? data : (data.files || []));
+          return;
+        }
+
+        if (GOOGLE_DRIVE_API_KEY) {
+          const query = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+          const fields = encodeURIComponent("files(id,name,mimeType,modifiedTime,webViewLink)");
+          const apiUrl = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&orderBy=modifiedTime%20desc&key=${encodeURIComponent(GOOGLE_DRIVE_API_KEY)}`;
+          const res = await fetch(apiUrl);
+          if (!res.ok) throw new Error("Failed to fetch from Google Drive API");
+          const data = await res.json();
+
+          const mapped = (data.files || []).map(f => ({
+            name: f.name,
+            type: f.mimeType || "",
+            url: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view`,
+            timestamp: f.modifiedTime ? new Date(f.modifiedTime).getTime() : Date.now(),
+            date: f.modifiedTime
+              ? new Date(f.modifiedTime).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric"
+                })
+              : ""
+          }));
+          setDriveFiles(mapped);
+          return;
+        }
+
+        // No backend endpoint configured yet; keep items array empty
+        setDriveFiles([]);
+      } catch (err) {
+        console.error("Drive folder sync error:", err);
+        setDriveFiles([]);
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      const emptyState = document.getElementById("emptyState");
+      const emptyMsg = document.getElementById("emptyStateMessage");
+
+      const filtered = driveFiles
+        .filter(file => {
+          const config = getFileIconConfig(file);
+          const matchesCategory = activeFilter === "ALL" || config.category === activeFilter;
+          const q = searchQuery.toLowerCase().trim();
+          const matchesSearch =
+            !q ||
+            file.name.toLowerCase().includes(q) ||
+            file.date.toLowerCase().includes(q);
+          return matchesCategory && matchesSearch;
+        })
+        .sort((a, b) => (sortNewestFirst ? b.timestamp - a.timestamp : a.timestamp - b.timestamp));
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        const folderId = extractDriveFolderId(GOOGLE_DRIVE_FOLDER_LINK);
+        if (!folderId && driveFiles.length === 0) {
+          emptyMsg.textContent = "Paste your Google Drive folder link in GOOGLE_DRIVE_FOLDER_LINK to load files.";
+        } else if (driveFiles.length === 0) {
+          emptyMsg.textContent = "No files found in the linked Google Drive folder.";
+        } else {
+          emptyMsg.textContent = "No matching files found.";
+        }
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+
+      tbody.innerHTML = filtered
+        .map(file => {
+          const icon = getFileIconConfig(file);
+          return `
+            <a
+              href="${file.url}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="drive-row group grid grid-cols-12 items-center px-4 sm:px-5 py-3.5 text-left cursor-pointer block"
+              title="Open ${file.name} in Google Drive"
+            >
+              <!-- TITLE Column -->
+              <div class="col-span-8 sm:col-span-9 flex items-center gap-3 min-w-0 pr-3">
+                <span class="w-8 h-8 rounded-lg border ${icon.wrapperClass} flex items-center justify-center shrink-0">
+                  ${icon.svg}
+                </span>
+                <span class="text-xs sm:text-sm font-medium text-charcoal group-hover:text-gold-600 truncate transition-colors">
+                  ${file.name}
+                </span>
+                ${
+                  file.isNew
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-gold-100 text-gold-600 border border-gold-300 shrink-0">
+                        NEW
+                      </span>`
+                    : ""
+                }
+              </div>
+
+              <!-- LAST MODIFIED Column -->
+              <div class="col-span-4 sm:col-span-3 text-right text-xs sm:text-[13px] font-medium text-gray-500 group-hover:text-charcoal transition-colors whitespace-nowrap">
+                ${file.date}
+              </div>
+            </a>
+          `;
+        })
+        .join("");
+    }
+
+    // Search handler
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", !searchQuery);
+      renderTable();
+    });
+    clearSearchBtn.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      renderTable();
+    });
+
+    // Category filter pills (All, Images, PDF, Docs)
+    document.querySelectorAll(".filter-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach(p => {
+          p.classList.remove("active", "border-gold-400", "bg-gold-50", "text-gold-600");
+          p.classList.add("border-gold-200", "bg-white", "text-gray-600");
+        });
+        pill.classList.add("active", "border-gold-400", "bg-gold-50", "text-gold-600");
+        pill.classList.remove("border-gold-200", "bg-white", "text-gray-600");
+        activeFilter = pill.dataset.filter;
+        renderTable();
+      });
+    });
+
+    // Sort by Last Modified date
+    document.getElementById("sortDateBtn").addEventListener("click", () => {
+      sortNewestFirst = !sortNewestFirst;
+      const arrow = document.getElementById("sortArrowIcon");
+      arrow.style.transform = sortNewestFirst ? "rotate(0deg)" : "rotate(180deg)";
+      renderTable();
+    });
+
+    // Initial load from configured Drive folder
+    loadFilesFromDriveFolder();
+  </script>
+</body>
+</html>
