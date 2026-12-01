@@ -138,18 +138,7 @@
   </div>
 
   <script>
-    // =========================================================================
-    // PASTE YOUR GOOGLE DRIVE FOLDER LINK HERE:
-    // Example: "https://drive.google.com/drive/folders/1A2B3C4D5E6F7G8H9I0J"
-    //
-    // How auto-sync works on Google Sites:
-    // 1. Paste your Google Drive folder URL into GOOGLE_DRIVE_FOLDER_LINK below.
-    // 2. Because Google Sites embeds HTML inside a sandboxed iframe, use either:
-    //    - A Google Apps Script Web App URL (APPS_SCRIPT_WEB_APP_URL) that reads
-    //      DriveApp.getFolderById(extractDriveFolderId(GOOGLE_DRIVE_FOLDER_LINK))
-    //      and returns JSON { name, url, date, timestamp, type, isNew }, OR
-    //    - A public Google Drive API key (GOOGLE_DRIVE_API_KEY) with a folder
-    //      shared as "Anyone with the link can view".
+    https://drive.google.com/drive/folders/1h__57RbQb7O_ou42eBD1WQVex1astudm?usp=sharing
     // =========================================================================
     const GOOGLE_DRIVE_FOLDER_LINK = "PASTE_YOUR_GOOGLE_DRIVE_FOLDER_LINK_HERE";
     const APPS_SCRIPT_WEB_APP_URL = ""; // Optional: paste your deployed Apps Script Web App URL here
